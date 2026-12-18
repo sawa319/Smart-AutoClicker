@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.integerResource
@@ -59,6 +60,7 @@ import com.buzbuz.smartautoclicker.core.common.designsystem.components.fields.Se
 import com.buzbuz.smartautoclicker.core.common.designsystem.components.fields.SliderField
 import com.buzbuz.smartautoclicker.core.common.designsystem.components.fields.SwitchField
 import com.buzbuz.smartautoclicker.core.common.designsystem.components.fields.TextInputField
+import com.buzbuz.smartautoclicker.core.common.designsystem.components.fields.digits
 import com.buzbuz.smartautoclicker.core.common.designsystem.components.text.FieldDescription
 import com.buzbuz.smartautoclicker.core.common.designsystem.preview.ScreenPreviews
 import com.buzbuz.smartautoclicker.core.common.designsystem.theme.KlickrTheme
@@ -142,6 +144,7 @@ internal fun ImageConditionScreen(
                 )
             )
         },
+        onDetectionAreaChanged = viewModel::setDetectionArea,
         onThresholdChanged = viewModel::setThreshold,
     )
 }
@@ -158,6 +161,7 @@ internal fun ImageConditionDialog(
     onShouldBeDetectedClicked: () -> Unit,
     onDetectionTypeSelected: (type: Int) -> Unit,
     onDetectionAreaClicked: () -> Unit,
+    onDetectionAreaChanged: (Rect) -> Unit,
     onThresholdChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -219,6 +223,7 @@ internal fun ImageConditionDialog(
                         detectionArea = uiState.detectionArea,
                         onDetectionTypeSelected = onDetectionTypeSelected,
                         onDetectionAreaClicked = onDetectionAreaClicked,
+                        onDetectionAreaChanged = onDetectionAreaChanged,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -233,6 +238,7 @@ internal fun ImageConditionDialog(
                     detectionArea = uiState.detectionArea,
                     onDetectionTypeSelected = onDetectionTypeSelected,
                     onDetectionAreaClicked = onDetectionAreaClicked,
+                    onDetectionAreaChanged = onDetectionAreaChanged,
                 )
             }
 
@@ -291,6 +297,7 @@ private fun DetectionTypeCard(
     detectionArea: Rect,
     onDetectionTypeSelected: (type: Int) -> Unit,
     onDetectionAreaClicked: () -> Unit,
+    onDetectionAreaChanged: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val selectedIndex = detectionTypes.indexOf(detectionType).takeIf { it != -1 }
@@ -337,6 +344,76 @@ private fun DetectionTypeCard(
             ),
             enabled = detectionType == IN_AREA,
         )
+
+        DetectionAreaCoordinatesFields(
+            detectionArea = detectionArea,
+            enabled = detectionType == IN_AREA,
+            onDetectionAreaChanged = onDetectionAreaChanged,
+        )
+    }
+}
+
+/**
+ * Lets the user type the detection area coordinates (in screen pixels), which is more precise than dragging.
+ * A field isn't overwritten by the sanitized value while it is focused; it is synchronized when it loses focus.
+ */
+@Composable
+private fun DetectionAreaCoordinatesFields(
+    detectionArea: Rect,
+    enabled: Boolean,
+    onDetectionAreaChanged: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentArea by rememberUpdatedState(detectionArea)
+
+    /** Ignores empty input, so the user can clear a field before typing a new value. */
+    fun onEdge(text: String, setEdge: Rect.(Int) -> Unit) {
+        val value = text.toIntOrNull() ?: return
+        onDetectionAreaChanged(Rect(currentArea).apply { setEdge(value) })
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = KlickrTheme.spacing.l, vertical = KlickrTheme.spacing.m),
+        verticalArrangement = Arrangement.spacedBy(KlickrTheme.spacing.s),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(KlickrTheme.spacing.s)) {
+            TextInputField(
+                value = detectionArea.left.toString(),
+                onValueChange = { text -> onEdge(text) { left = it } },
+                label = "X1",
+                enabled = enabled,
+                inputTransformation = InputTransformation.digits(),
+                modifier = Modifier.weight(1f),
+            )
+            TextInputField(
+                value = detectionArea.top.toString(),
+                onValueChange = { text -> onEdge(text) { top = it } },
+                label = "Y1",
+                enabled = enabled,
+                inputTransformation = InputTransformation.digits(),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(KlickrTheme.spacing.s)) {
+            TextInputField(
+                value = detectionArea.right.toString(),
+                onValueChange = { text -> onEdge(text) { right = it } },
+                label = "X2",
+                enabled = enabled,
+                inputTransformation = InputTransformation.digits(),
+                modifier = Modifier.weight(1f),
+            )
+            TextInputField(
+                value = detectionArea.bottom.toString(),
+                onValueChange = { text -> onEdge(text) { bottom = it } },
+                label = "Y2",
+                enabled = enabled,
+                inputTransformation = InputTransformation.digits(),
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -371,6 +448,7 @@ private fun ImageConditionDialogPreview() {
                 onShouldBeDetectedClicked = {},
                 onDetectionTypeSelected = {},
                 onDetectionAreaClicked = {},
+                onDetectionAreaChanged = {},
                 onThresholdChanged = {},
             )
         }
