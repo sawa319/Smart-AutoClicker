@@ -157,6 +157,41 @@ class EditionRepository @Inject constructor(
             groupEvents = newEvents.mapIndexed { index, event -> event.copy(groupId = groupId, priority = index) },
         )
     }
+    /**
+     * Place events right below the event they have been copied from, when it is in the same group.
+     * The events without an origin in the group stay at the end of it.
+     *
+     * @param groupId the group containing the copies.
+     * @param originByCopyId the identifier of the event each copy has been created from, by copy identifier.
+     */
+    fun placeCopiesBelowOrigins(groupId: Identifier, originByCopyId: Map<Identifier, Identifier>) {
+        if (originByCopyId.isEmpty()) return
+
+        val groupEvents = scenarioEditor.getAllEditedEvents().filter { event -> event.groupId == groupId }
+        val groupEventsById = groupEvents.associateBy { event -> event.id }
+        val copyIdsByOrigin = originByCopyId.entries.groupBy({ it.value }, { it.key })
+        val placedCopyIds = mutableSetOf<Identifier>()
+
+        val ordered = buildList {
+            groupEvents.forEach { event ->
+                if (event.id in originByCopyId) return@forEach
+
+                add(event)
+                copyIdsByOrigin[event.id]?.forEach { copyId ->
+                    groupEventsById[copyId]?.let { copy ->
+                        add(copy)
+                        placedCopyIds.add(copyId)
+                    }
+                }
+            }
+            originByCopyId.keys
+                .filter { copyId -> copyId !in placedCopyIds }
+                .forEach { copyId -> groupEventsById[copyId]?.let { copy -> add(copy) } }
+        }
+
+        updateGroupEventsOrder(groupId, ordered)
+    }
+
     /** Move events to the end of another group. */
     fun moveEventsToGroup(eventIds: Set<Identifier>, groupId: Identifier) {
         scenarioEditor.moveEventsToGroup(eventIds, groupId)

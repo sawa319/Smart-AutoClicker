@@ -177,6 +177,7 @@ internal class ScenarioProcessor(
 
                 val results = verifyConditions(event)
                 if (results.fulfilled == true) {
+                    releaseHeldEventIfOutranked(event)
                     executeEventActions(event, results)
                     when (event.executionFlow) {
                         EventExecutionFlow.BREAK_FRAME -> break
@@ -261,6 +262,27 @@ internal class ScenarioProcessor(
 
         if (heldEvent?.id != previousHeldEvent?.id && heldEvent?.id == event.id) return
         startHeldEventCooldown(event)
+    }
+
+    /**
+     * Release the held finger right away if [event], which is fulfilled, has a higher priority than the held event.
+     *
+     * The held event is not waited for: whatever its hold (duration, until unfulfilled), its finger is lifted before
+     * the actions of [event] are executed. Events below the held event in the list don't interrupt it.
+     */
+    private suspend fun releaseHeldEventIfOutranked(event: Event) {
+        val heldEvent = actionExecutor.getHeldEvent() ?: return
+        if (heldEvent.id == event.id) return
+
+        for (candidate in processingState.getEvents()) {
+            if (candidate.id == event.id) {
+                Log.d(TAG, "Event ${event.name} outranks held event ${heldEvent.name}, releasing it")
+                notifyHeldEventChangeIfNeeded(heldEvent, HoldReleaseReason.OtherEvent)
+                releaseHeldEvent(HoldReleaseReason.OtherEvent)
+                return
+            }
+            if (candidate.id == heldEvent.id) return
+        }
     }
 
     /** Release the held event if it is held for a duration that has elapsed. */

@@ -59,6 +59,9 @@ class EventCopyViewModel @Inject constructor(
     private val searchQuery: MutableStateFlow<String> = MutableStateFlow("")
     private val checkedForCopy: MutableStateFlow<Set<Identifier>> = MutableStateFlow(emptySet())
 
+    /** The identifier of the event each copy of the last [getEventsCopy] has been created from, by copy identifier. */
+    private var originByCopyId: Map<Identifier, Identifier> = emptyMap()
+
     /** The events available for copy, in their displayed order. */
     private val sortedEventsToCopy: StateFlow<List<CopySection<Event>>?> = getEventsForCopyUseCase()
         .map { events -> events.toSortedSections() }
@@ -100,7 +103,9 @@ class EventCopyViewModel @Inject constructor(
             ?.filter { event -> event.id in checked }
             ?: return emptyList()
 
-        return editionRepository.editedItemsBuilder.createNewEventsFrom(eventsToCopy, args.groupId)
+        val copies = editionRepository.editedItemsBuilder.createNewEventsFrom(eventsToCopy, args.groupId)
+        originByCopyId = copies.zip(eventsToCopy).associate { (copy, origin) -> copy.id to origin.id }
+        return copies
     }
 
     fun eventsCopyShouldWarnUser(copyEvents: List<Event>): Boolean =
@@ -114,6 +119,9 @@ class EventCopyViewModel @Inject constructor(
             editionRepository.upsertEditedEvent()
         }
         editionRepository.stopEventEdition()
+
+        // Copies of an event of this group are displayed right below it, instead of at the end of the list
+        editionRepository.placeCopiesBelowOrigins(args.groupId, originByCopyId)
     }
 
     private fun EventsForCopy.toSortedSections(): List<CopySection<Event>> =

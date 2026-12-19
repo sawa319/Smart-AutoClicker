@@ -494,6 +494,20 @@ private fun ReorderableEventList(
                             trailingContent = {
                                 if (moveSelection != null) {
                                     Checkbox(checked = item.event.id in moveSelection, onCheckedChange = null)
+                                } else {
+                                    EventOrderField(
+                                        position = index + 1,
+                                        count = orderedEvents.size,
+                                        onPositionChanged = { newPosition ->
+                                            val from = orderedEvents.indexOfFirst { it.event.id == item.event.id }
+                                            if (from < 0) return@EventOrderField
+                                            val reordered = orderedEvents.toMutableList().apply {
+                                                add(newPosition - 1, removeAt(from))
+                                            }
+                                            orderedEvents = reordered
+                                            onEventsReordered(reordered)
+                                        },
+                                    )
                                 }
                             },
                         )
