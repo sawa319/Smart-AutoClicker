@@ -79,6 +79,20 @@ class AreaSelectorState internal constructor(
     var selectedArea: Rect by mutableStateOf(initialArea)
         private set
 
+    /**
+     * Replace the selected area, for example with coordinates typed by the user.
+     * The area is made at least as big as the minimal size, then kept within the bounds once they are known.
+     */
+    fun setArea(area: Rect) {
+        val left = min(area.left, area.right)
+        val top = min(area.top, area.bottom)
+        val right = max(max(area.left, area.right), left + minimalSize.width)
+        val bottom = max(max(area.top, area.bottom), top + minimalSize.height)
+        val newArea = Rect(left, top, right, bottom)
+
+        selectedArea = bounds?.let { newArea.keptIn(it) } ?: newArea
+    }
+
     /** The gesture currently executed by the user, null if there is none. */
     var currentGesture: AreaSelectorGesture? by mutableStateOf(null)
         private set

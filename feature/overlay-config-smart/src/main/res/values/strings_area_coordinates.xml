@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="dialog_title_area_coordinates" tools:ignore="MissingTranslation">Area coordinates</string>
+    <string name="content_desc_edit_area_coordinates" tools:ignore="MissingTranslation">Type the coordinates</string>
+</resources>

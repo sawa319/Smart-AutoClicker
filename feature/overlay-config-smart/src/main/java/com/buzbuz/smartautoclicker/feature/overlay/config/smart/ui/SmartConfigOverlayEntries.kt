@@ -69,6 +69,8 @@ import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.common.intent
 import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.common.intent.IntentActionsSelectionScreen
 import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.common.thirdparty.message.ThirdPartyMessageSelectionDestination
 import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.common.thirdparty.message.ThirdPartyMessageSelectionScreen
+import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.condition.areaselector.ConditionAreaCoordinatesDestination
+import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.condition.areaselector.ConditionAreaCoordinatesScreen
 import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.condition.areaselector.ConditionAreaSelectorDestination
 import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.condition.areaselector.ConditionAreaSelectorScreen
 import com.buzbuz.smartautoclicker.feature.overlay.config.smart.ui.condition.brief.ScreenConditionsBriefDestination
@@ -220,6 +222,11 @@ internal class SmartConfigOverlayEntries @Inject constructor(
         entry<ColorCaptureDestination> { destination ->
             SmartConfigEntry {
                 ColorCaptureScreen(backStack = backStack, destination = destination)
+            }
+        }
+        entry<ConditionAreaCoordinatesDestination> { destination ->
+            SmartConfigEntry {
+                ConditionAreaCoordinatesScreen(backStack = backStack, destination = destination)
             }
         }
         entry<ConditionAreaSelectorDestination> { destination ->

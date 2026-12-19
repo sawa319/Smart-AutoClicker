@@ -97,13 +97,24 @@ internal fun ConditionAreaSelectorScreen(
         },
         onCancelClicked = dropUnlessResumed(block = close),
         onToggleSelectorVisibilityClicked = { isSelectorVisible = !isSelectorVisible },
+        onEditCoordinatesClicked = dropUnlessResumed {
+            selectorState?.let { state ->
+                backStack.push(
+                    ConditionAreaCoordinatesDestination(
+                        currentArea = state.selectedArea.roundToIntRect().toAndroidRect(),
+                        onAreaConfirmed = { area -> state.setArea(area.toComposeRect()) },
+                    ),
+                    displayOverCurrent = true,
+                )
+            }
+        },
         onHelpClicked = dropUnlessResumed {
             destination.helpTip?.let { tip -> context.getTutorialNavigator().pushTip(backStack, tip) }
         },
     )
 
     selectorState?.let { state ->
-        AreaSelectorScreenOverlay(state = state, visible = isSelectorVisible)
+        AreaSelectorScreenOverlay(state = state, visible = isSelectorVisible, showCoordinates = true)
     }
 }
 
@@ -115,6 +126,7 @@ internal fun ConditionAreaSelectorMenu(
     onConfirmClicked: () -> Unit,
     onCancelClicked: () -> Unit,
     onToggleSelectorVisibilityClicked: () -> Unit,
+    onEditCoordinatesClicked: () -> Unit,
     onHelpClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,6 +147,12 @@ internal fun ConditionAreaSelectorMenu(
                 icon = if (isSelectorVisible) R.drawable.ds_ic_visible_on else R.drawable.ds_ic_visible_off,
                 contentDescription = stringResource(R.string.content_desc_toggle_overlay_visibility),
                 onClick = onToggleSelectorVisibilityClicked,
+            )
+            OverlayMenuButton(
+                icon = com.buzbuz.smartautoclicker.core.ui.R.drawable.ic_numbers,
+                contentDescription = stringResource(R.string.content_desc_edit_area_coordinates),
+                enabled = isConfirmEnabled,
+                onClick = onEditCoordinatesClicked,
             )
             if (isHelpVisible) {
                 OverlayMenuButton(
@@ -169,6 +187,7 @@ private fun ConditionAreaSelectorMenuPreview() {
                 onConfirmClicked = {},
                 onCancelClicked = {},
                 onToggleSelectorVisibilityClicked = {},
+                onEditCoordinatesClicked = {},
                 onHelpClicked = {},
             )
         }

@@ -83,18 +83,22 @@ internal fun EventOrderField(
         else state.setTextAndPlaceCursorAtEnd(currentPosition.toString())
     }
 
-    // Follow the position while it is not being edited: it changes when another event is moved or dragged
+    val wasFocused = remember { booleanArrayOf(false) }
+
+    // One effect for both cases, so the typed value is applied before the field is synchronized with the position
     LaunchedEffect(position, isFocused) {
+        if (wasFocused[0] && !isFocused) {
+            // Focus just lost: apply what was typed. The field is synchronized once the new position is known.
+            wasFocused[0] = false
+            commit()
+            return@LaunchedEffect
+        }
+
+        wasFocused[0] = isFocused
+        // Follow the position while it is not being edited: it changes when another event is moved or dragged
         if (!isFocused && state.text.toString() != position.toString()) {
             state.setTextAndPlaceCursorAtEnd(position.toString())
         }
-    }
-
-    // Applied when leaving the field without validating it
-    val wasFocused = remember { booleanArrayOf(false) }
-    LaunchedEffect(isFocused) {
-        if (wasFocused[0] && !isFocused) commit()
-        wasFocused[0] = isFocused
     }
 
     Box(

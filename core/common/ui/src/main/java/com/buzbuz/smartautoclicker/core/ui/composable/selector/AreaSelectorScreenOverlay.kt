@@ -26,6 +26,16 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -72,23 +82,46 @@ import kotlinx.coroutines.launch
  * positions.
  *
  * @param visible false to hide the selector, letting the touches reach the application below.
+ * @param showCoordinates true to display the coordinates of the selected area, updated while it is moved or resized.
  */
 @Composable
 fun AreaSelectorScreenOverlay(
     state: AreaSelectorState,
     visible: Boolean = true,
+    showCoordinates: Boolean = false,
 ) {
     val areaStyle = KlickrTheme.overlay.areaSelector
     val animation = rememberAreaSelectorAnimation(state, areaStyle)
 
     ScreenOverlay(visible = visible) {
-        AreaSelectorCanvas(
-            state = state,
-            animation = animation,
-            areaStyle = areaStyle,
-            modifier = Modifier.fillMaxSize(),
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            AreaSelectorCanvas(
+                state = state,
+                animation = animation,
+                areaStyle = areaStyle,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            if (showCoordinates) AreaCoordinatesLabel(state.selectedArea)
+        }
     }
+}
+
+/** Displays the corners and the size of the [area], inside of it at its top left corner. */
+@Composable
+private fun AreaCoordinatesLabel(area: Rect) {
+    Text(
+        text = "X1=${area.left.roundToInt()}  Y1=${area.top.roundToInt()}\n" +
+                "X2=${area.right.roundToInt()}  Y2=${area.bottom.roundToInt()}\n" +
+                "${area.width.roundToInt()} x ${area.height.roundToInt()}",
+        color = Color.White,
+        fontSize = 12.sp,
+        lineHeight = 15.sp,
+        modifier = Modifier
+            .offset { IntOffset(area.left.roundToInt() + 6, area.top.roundToInt() + 6) }
+            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+    )
 }
 
 /**
